@@ -257,7 +257,7 @@ export class Automiq implements INodeType {
 				default: '',
 				placeholder: 'e.g. 16505551234',
 				description:
-					'The WhatsApp number to send to, in international format with the country code. Spaces, dashes and a leading + are removed.',
+					'Phone number in international format (e.g. 573001234567) or WhatsApp BSUID (e.g. CO.1457017359205656).',
 				displayOptions: showFor(['sendText', 'sendTemplate'], {
 					recipientMode: ['phoneNumber', 'both'],
 				}),
@@ -283,7 +283,7 @@ export class Automiq implements INodeType {
 				default: '',
 				placeholder: 'e.g. 16505551234',
 				description:
-					'The WhatsApp number to send to, in international format with the country code. Spaces, dashes and a leading + are removed.',
+					'Phone number in international format (e.g. 573001234567) or WhatsApp BSUID (e.g. CO.1457017359205656).',
 				displayOptions: showFor(['sendMedia']),
 			},
 			{

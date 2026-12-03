@@ -1,4 +1,10 @@
-import { buildRecipientFields, buildTemplateMessage, buildTextMessage } from '../helpers';
+import {
+	buildRecipientFields,
+	buildTemplateMessage,
+	buildTextMessage,
+	moveBsuidToRecipient,
+	resolveRecipient,
+} from '../helpers';
 
 const BSUID = 'US.13491208655302741918';
 
@@ -68,5 +74,54 @@ describe('message bodies with a BSUID recipient', () => {
 
 		expect(body).toMatchObject({ type: 'template', recipient: BSUID });
 		expect(body).not.toHaveProperty('to');
+	});
+});
+
+describe('resolveRecipient', () => {
+	it('returns to for a phone number', () => {
+		expect(resolveRecipient('573001234567')).toEqual({ to: '573001234567' });
+	});
+
+	it('removes + and spaces from a phone number', () => {
+		expect(resolveRecipient(' +57 300 123 4567 ')).toEqual({ to: '573001234567' });
+	});
+
+	it.each(['CO.1457017359205656', 'US.ENT.11815799212886844830'])(
+		'returns only recipient for the BSUID %s',
+		(value) => {
+			expect(resolveRecipient(` ${value} `)).toEqual({ recipient: value });
+		},
+	);
+
+	it.each([
+		'co.1457017359205656',
+		'not a number',
+		'CO.',
+		'CO.14570 17359',
+		`CO.${'1'.repeat(129)}`,
+	])('does not treat "%s" as a BSUID', (value) => {
+		expect(() => resolveRecipient(value)).toThrow('is not a valid phone number');
+	});
+
+	it.each(['', '   '])('rejects the empty value "%s"', (value) => {
+		expect(() => resolveRecipient(value)).toThrow('recipient phone number is empty');
+	});
+});
+
+describe('moveBsuidToRecipient', () => {
+	it('moves a BSUID from to into recipient', () => {
+		expect(moveBsuidToRecipient({ to: 'CO.1457017359205656', type: 'text' })).toEqual({
+			recipient: 'CO.1457017359205656',
+			type: 'text',
+		});
+	});
+
+	it.each([
+		{ to: '+57 300 123 4567' },
+		{ to: '573001234567', recipient: 'CO.1457017359205656' },
+		{ to: 'CO.1457017359205656', recipient: 'CO.1' },
+		{ status: 'read', message_id: 'wamid.IN' },
+	])('leaves %j unchanged', (body) => {
+		expect(moveBsuidToRecipient(body)).toBe(body);
 	});
 });

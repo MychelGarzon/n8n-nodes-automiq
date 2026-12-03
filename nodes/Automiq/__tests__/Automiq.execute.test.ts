@@ -184,6 +184,73 @@ describe('Automiq node execute', () => {
 		});
 	});
 
+	describe('BSUID recipients', () => {
+		const BSUID = 'CO.1457017359205656';
+
+		it.each([
+			['sendText', sendText({ to: BSUID })],
+			[
+				'sendMedia',
+				{
+					resource: 'message',
+					operation: 'sendMedia',
+					phoneNumberId: PHONE_NUMBER_ID,
+					to: BSUID,
+					mediaType: 'image',
+					mediaSource: 'link',
+					mediaUrl: 'https://example.com/photo.jpg',
+				},
+			],
+			[
+				'sendTemplate',
+				{
+					resource: 'message',
+					operation: 'sendTemplate',
+					phoneNumberId: PHONE_NUMBER_ID,
+					to: BSUID,
+					template: 'hello_world|en_US',
+				},
+			],
+			[
+				'sendRaw',
+				{
+					resource: 'message',
+					operation: 'sendRaw',
+					rawNumberId: PHONE_NUMBER_ID,
+					rawPayload: { to: BSUID, type: 'interactive', interactive: {} },
+				},
+			],
+		])('%s sends recipient and no to', async (_operation, item) => {
+			const { run, request } = setup([item as IDataObject]);
+			await run();
+
+			const [, options] = request.mock.calls[0] as unknown as [string, { body: IDataObject }];
+			expect(options.body.recipient).toBe(BSUID);
+			expect(options.body).not.toHaveProperty('to');
+		});
+
+		it('stops on an empty recipient with a NodeOperationError', async () => {
+			const { run, request } = setup([sendText({ to: '  ' })]);
+			await expect(run()).rejects.toMatchObject({
+				name: 'NodeOperationError',
+				message: expect.stringContaining('recipient phone number is empty'),
+			});
+			expect(request).not.toHaveBeenCalled();
+		});
+
+		it('explains WhatsApp error 131062', async () => {
+			const { run, request } = setup([sendText({ to: BSUID })]);
+			request.mockRejectedValueOnce(
+				gatewayFailure(400, { error: { code: 131062, message: 'BSUID not supported' } }),
+			);
+			await expect(run()).rejects.toMatchObject({
+				name: 'NodeApiError',
+				message: 'This message type cannot be sent to a WhatsApp username (BSUID)',
+				description: expect.stringContaining('Use a phone number or a supported message type.'),
+			});
+		});
+	});
+
 	describe('continue on fail', () => {
 		it('returns one output per item with the right pairedItem when one item fails', async () => {
 			const { run, request } = setup(

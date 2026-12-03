@@ -85,12 +85,12 @@ For all message operations except Download Media, pick the **Sender Phone Number
 
 #### Send Text
 
-| Field                         | Notes                                                                                                                      |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Recipient Phone Number        | International format with the country code, for example `16505551234`. Spaces, dashes, `+` and a leading `00` are removed. |
-| Text                          | Up to 4096 characters.                                                                                                     |
-| Options > Link Preview        | Shows a preview of the first link.                                                                                         |
-| Options > Reply To Message ID | Sends the message as a reply that quotes a received message.                                                               |
+| Field                         | Notes                                                                                         |
+| ----------------------------- | --------------------------------------------------------------------------------------------- |
+| Recipient Phone Number        | International format with the country code, for example `16505551234`, or a BSUID. See below. |
+| Text                          | Up to 4096 characters.                                                                        |
+| Options > Link Preview        | Shows a preview of the first link.                                                            |
+| Options > Reply To Message ID | Sends the message as a reply that quotes a received message.                                  |
 
 Free-form messages can only be sent within 24 hours after the customer last wrote to you. Outside that window, use **Send Template**.
 
@@ -120,15 +120,17 @@ To choose a template with an expression, write the name and the language code wi
 
 WhatsApp users can choose a username and hide their phone number. For these users, a message has a business-scoped user ID (BSUID) and may have no phone number. The Trigger outputs it as `from_user_id`.
 
-Send Text and Send Template have a **Recipient Mode** field:
+**Recipient Phone Number** accepts either kind of value in Send Text, Send Template and Send Media. A phone number is sent in `to`. A BSUID such as `CO.1457017359205656` (uppercase country prefix) is sent in `recipient`. In **Send Raw Payload (Advanced)**, a BSUID in `to` is moved to `recipient`.
 
-| Mode                            | What it sends                                                   |
-| ------------------------------- | --------------------------------------------------------------- |
-| Phone Number (default)          | The phone number in `to`                                        |
-| Business-Scoped User ID (BSUID) | The BSUID in `recipient`, for example `US.13491208655302741918` |
-| Phone Number and BSUID          | Both. WhatsApp gives the phone number precedence                |
+For a reply bot, set the field to `{{ $json.from || $json.from_user_id }}`. WhatsApp does not accept a BSUID for every message type (error 131062).
 
-For a reply bot, set **Recipient Mode** to **Business-Scoped User ID (BSUID)** and **Recipient BSUID** to `{{ $json.from_user_id }}`. Send Media supports phone numbers only. For other message types, use **Send Raw Payload (Advanced)** with a `recipient` field.
+Send Text and Send Template also have a **Recipient Mode** field:
+
+| Mode                            | What it sends                                           |
+| ------------------------------- | ------------------------------------------------------- |
+| Phone Number (default)          | The phone number in `to`, or a BSUID typed there        |
+| Business-Scoped User ID (BSUID) | The BSUID from **Recipient BSUID** in `recipient`       |
+| Phone Number and BSUID          | Both fields. WhatsApp gives the phone number precedence |
 
 #### Mark as Read
 
@@ -271,6 +273,7 @@ The nodes translate the most common errors into plain messages. The original Wha
 | This phone number is not linked to your AutomiQ account    | Pick a number from the Sender Phone Number list.                                     |
 | Outside the 24-hour customer service window (131047)       | Send an approved template instead.                                                   |
 | WhatsApp could not deliver the message (131026)            | The recipient may not have WhatsApp, or cannot receive messages from this number.    |
+| This message type cannot be sent to a BSUID (131062)       | Use a phone number, or a message type that supports BSUIDs.                          |
 | WhatsApp rate limit reached (130429)                       | Turn on **Retry On Fail** in the node settings, or slow the workflow down.           |
 | The template parameters do not match the template (132000) | The number of Body Parameters must match the template's variables.                   |
 | This template does not exist or is not approved (132001)   | Check the name, the language and the approval status in WhatsApp Manager.            |
@@ -293,6 +296,11 @@ The nodes translate the most common errors into plain messages. The original Wha
 - [Changelog](CHANGELOG.md)
 
 ## Version history
+
+**0.4.0**: one recipient field for phone numbers and BSUIDs.
+
+- Recipient Phone Number also accepts a BSUID in Send Text, Send Template and Send Media. Send Raw Payload moves a BSUID from `to` to `recipient`.
+- Plain-language error for WhatsApp error 131062.
 
 **0.3.1**: recipients without a phone number.
 

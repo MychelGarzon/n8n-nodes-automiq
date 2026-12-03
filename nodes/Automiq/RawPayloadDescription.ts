@@ -7,6 +7,7 @@ import type {
 import { NodeOperationError } from 'n8n-workflow';
 
 import { GRAPH_VERSION, automiqApiRequest } from './GenericFunctions';
+import { moveBsuidToRecipient } from './helpers';
 
 export const rawPayloadFields: INodeProperties[] = [
 	{
@@ -61,7 +62,10 @@ export async function executeSendRaw(
 		});
 	}
 
-	const body = { messaging_product: 'whatsapp', ...(payload as IDataObject) };
+	const body = moveBsuidToRecipient({
+		messaging_product: 'whatsapp',
+		...(payload as IDataObject),
+	}) as IDataObject;
 	const response = await automiqApiRequest.call(
 		this,
 		'POST',

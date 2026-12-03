@@ -86,6 +86,10 @@ const META_ERRORS: Record<number, ApiErrorText> = {
 		description:
 			'The recipient may not have WhatsApp, or may not be able to receive messages from this number.',
 	},
+	131062: {
+		message: 'This message type cannot be sent to a WhatsApp username (BSUID)',
+		description: 'Use a phone number or a supported message type.',
+	},
 	130429: {
 		message: 'WhatsApp rate limit reached',
 		description:
@@ -216,7 +220,7 @@ export function buildMediaMessage(input: MediaMessageInput): Record<string, unkn
 	return {
 		messaging_product: 'whatsapp',
 		recipient_type: 'individual',
-		to: normalizeRecipient(input.to),
+		...resolveRecipient(input.to),
 		type: mediaType,
 		[mediaType]: media,
 		...(replyTo ? { context: { message_id: replyTo } } : {}),
@@ -379,11 +383,36 @@ export interface RecipientSource {
 
 const BSUID_PATTERN = /^[A-Z]{2}\.(?:ENT\.)?[A-Za-z0-9]{1,128}$/i;
 
+// Used to detect a BSUID in a field that also takes phone numbers. The country prefix must be
+// uppercase. "ENT." marks a parent BSUID.
+const DETECT_BSUID_PATTERN = new RegExp(BSUID_PATTERN.source);
+
+/**
+ * Decides how to address one value: `recipient` for a BSUID, otherwise `to` with a normalized
+ * phone number. Throws when the value is empty or is neither.
+ */
+export function resolveRecipient(value: string): { to: string } | { recipient: string } {
+	const text = asText(value);
+	if (DETECT_BSUID_PATTERN.test(text)) return { recipient: text };
+	return { to: normalizeRecipient(value) };
+}
+
+/**
+ * For raw payloads: moves a BSUID typed in `to` to `recipient`. Every other body is returned
+ * unchanged, including one that already has a `recipient`.
+ */
+export function moveBsuidToRecipient(body: Record<string, unknown>): Record<string, unknown> {
+	const { to, ...rest } = body;
+	const text = asText(to);
+	if (body.recipient !== undefined || !DETECT_BSUID_PATTERN.test(text)) return body;
+	return { ...rest, recipient: text };
+}
+
 /** The recipient fields of a message: `to` for a phone number, `recipient` for a business-scoped user ID (BSUID). */
 export function buildRecipientFields(input: RecipientSource): { to?: string; recipient?: string } {
 	const mode = input.recipientMode || 'phoneNumber';
 	if (mode === 'phoneNumber') {
-		return { to: normalizeRecipient(input.to ?? '') };
+		return resolveRecipient(input.to ?? '');
 	}
 	if (mode !== 'bsuid' && mode !== 'both') {
 		throw new Error(`Unsupported recipient mode "${mode}".`);
