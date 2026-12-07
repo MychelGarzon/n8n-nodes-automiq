@@ -297,6 +297,8 @@ The nodes translate the most common errors into plain messages. The original Wha
 
 ## Version history
 
+**0.5.0**: all Graph calls moved to v26.0.
+
 **0.4.0**: one recipient field for phone numbers and BSUIDs.
 
 - Recipient Phone Number also accepts a BSUID in Send Text, Send Template and Send Media. Send Raw Payload moves a BSUID from `to` to `recipient`.

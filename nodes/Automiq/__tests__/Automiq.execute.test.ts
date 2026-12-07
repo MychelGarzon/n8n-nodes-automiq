@@ -11,7 +11,7 @@ import { Automiq } from '../Automiq.node';
 
 const API_KEY = 'amq_live_TEST_KEY_DO_NOT_LEAK';
 const PHONE_NUMBER_ID = '100000000000001';
-const SEND_URL = `https://www.automiq.fi/api/gateway/whatsapp/v21.0/${PHONE_NUMBER_ID}/messages`;
+const SEND_URL = `https://www.automiq.fi/api/gateway/whatsapp/v26.0/${PHONE_NUMBER_ID}/messages`;
 
 const node: INode = {
 	id: 'test-node',
