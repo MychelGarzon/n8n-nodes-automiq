@@ -259,7 +259,7 @@ describe('Send Raw Payload', () => {
 		await run();
 
 		const options = callOptions(request);
-		expect(options.url).toBe(`${BASE}/whatsapp/v21.0/${NUMBER_ID}/messages`);
+		expect(options.url).toBe(`${BASE}/whatsapp/v26.0/${NUMBER_ID}/messages`);
 		expect(options.body).toEqual({
 			messaging_product: 'whatsapp',
 			to: '358401234567',

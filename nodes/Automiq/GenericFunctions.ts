@@ -13,7 +13,7 @@ import { NodeApiError, NodeOperationError } from 'n8n-workflow';
 import { AUTOMIQ_BASE_URL } from '../../credentials/AutomiqApi.credentials';
 import { describeApiError } from './helpers';
 
-export const GRAPH_VERSION = 'v21.0';
+export const GRAPH_VERSION = 'v26.0';
 
 export function operationProperty(
 	resource: string,
